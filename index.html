@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幾何偵探社：對稱圖形大考驗</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #FFF7ED 0%, #FDF2F8 50%, #EEF2FF 100%);
+            min-height: 100vh;
+            color: #44403C;
+            overflow-x: hidden;
+        }
+        .cute-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 3px solid #FDE68A;
+            border-radius: 1.75rem;
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+            transition: border-color 0.25s ease;
+        }
+        /* 各關卡專屬邊框主題色 */
+        .stage-theme-0 { border-color: #60A5FA; }
+        .stage-theme-1 { border-color: #A78BFA; }
+        .stage-theme-2 { border-color: #FB923C; }
+        .stage-theme-3 { border-color: #14B8A6; }
+        .cute-btn {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
+        }
+        .cute-btn:hover {
+            transform: translateY(-2px);
+        }
+        .cute-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+        }
+        .option-btn {
+            border: 2.5px solid #E5E7EB;
+            border-radius: 1rem;
+            background: #FFFFFF;
+            transition: all 0.15s ease;
+            box-shadow: 0 3px 0 #E5E7EB;
+        }
+        .option-btn:hover {
+            border-color: #FDBA74;
+            background: #FFF7ED;
+        }
+        .option-btn.selected {
+            border-color: #A855F7;
+            background: #F3E8FF;
+            color: #6B21A8;
+            box-shadow: 0 3px 0 #A855F7;
+        }
+        .option-btn.correct {
+            border-color: #10B981;
+            background: #D1FAE5;
+            color: #065F46;
+            box-shadow: 0 3px 0 #10B981;
+        }
+        .option-btn.wrong {
+            border-color: #EF4444;
+            background: #FEE2E2;
+            color: #991B1B;
+            box-shadow: 0 3px 0 #EF4444;
+        }
+        .pill-btn {
+            border: 2px solid #D1D5DB;
+            border-radius: 0.75rem;
+            background: #FFFFFF;
+            font-weight: 700;
+            color: #374151;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 0 #E5E7EB;
+        }
+        .pill-btn:hover {
+            border-color: #60A5FA;
+            background: #EFF6FF;
+        }
+        .pill-btn.selected {
+            border-color: #3B82F6;
+            background: #DBEAFE;
+            color: #1D4ED8;
+            box-shadow: 0 2px 0 #3B82F6;
+        }
+        .pill-btn.correct {
+            border-color: #10B981;
+            background: #D1FAE5;
+            color: #065F46;
+            box-shadow: 0 2px 0 #10B981;
+        }
+        .pill-btn.wrong {
+            border-color: #EF4444;
+            background: #FEE2E2;
+            color: #991B1B;
+            box-shadow: 0 2px 0 #EF4444;
+        }
+        .dash-anim {
+            stroke-dasharray: 8 6;
+            animation: dashMove 1.2s linear infinite;
+        }
+        @keyframes dashMove {
+            to { stroke-dashoffset: -28; }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            z-index: 9999;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6">
+
+    <!-- 頂部功能列 -->
+    <div class="max-w-4xl mx-auto flex justify-between items-center mb-4">
+        <button onclick="openTeacherModal()" class="cute-btn bg-white border-2 border-indigo-200 text-indigo-700 font-bold px-3.5 py-2 rounded-2xl text-sm flex items-center gap-1.5 hover:bg-indigo-50">
+            <span>📊</span>
+            <span>老師後台</span>
+        </button>
+        <div class="flex items-center gap-2">
+            <span id="player-badge" class="hidden bg-amber-100 text-amber-800 border border-amber-300 font-bold px-3 py-1.5 rounded-full text-sm"></span>
+            <button onclick="toggleSound()" id="sound-btn" class="cute-btn bg-white border-2 border-pink-200 text-pink-600 font-bold px-3 py-2 rounded-2xl text-sm hover:bg-pink-50">
+                🔊 音效開
+            </button>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <main class="max-w-4xl mx-auto">
+
+        <!-- 歡迎頁 -->
+        <section id="page-welcome" class="cute-card p-6 sm:p-10 text-center">
+            <div class="text-6xl mb-3 animate-bounce">🔍</div>
+            <div class="inline-block bg-pink-100 text-pink-700 font-bold px-4 py-1 rounded-full text-sm mb-3">
+                小四數學科 • 第 23 課 對稱圖形（一）
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-amber-600 tracking-wide mb-3">
+                幾何偵探社：對稱圖形大考驗
+            </h1>
+            <p class="text-stone-600 text-base sm:text-lg mb-6 max-w-xl mx-auto">
+                小偵探們，準備好挑戰 4 個關卡、找出藏在圖形裡的對稱軸了嗎？總分 <span class="font-black text-rose-500">100 分</span>！
+            </p>
+
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 max-w-md mx-auto mb-6">
+                <div class="flex items-center justify-center gap-2 mb-3">
+                    <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-full text-sm">班別：小四丙</span>
+                </div>
+                <label for="student-id-input" class="block text-stone-700 font-bold mb-2">請輸入你的學號：</label>
+                <input
+                    id="student-id-input"
+                    type="number"
+                    min="1"
+                    max="60"
+                    placeholder="例如：12"
+                    class="w-full text-center text-2xl font-black tracking-widest border-2 border-amber-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-4 focus:ring-amber-200 bg-white"
+                />
+                <p class="text-xs text-stone-500 mt-2">只要輸入數字學號就可以開始闖關喔！</p>
+            </div>
+
+            <button onclick="startGame()" class="cute-btn bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-xl px-10 py-3.5 rounded-full hover:from-amber-500 hover:to-orange-600">
+                🚀 開始偵探任務！
+            </button>
+        </section>
+
+        <!-- 關卡進度條 -->
+        <div id="progress-wrapper" class="hidden mb-4">
+            <div class="flex justify-between items-center text-sm font-bold text-stone-600 mb-1.5 px-1">
+                <span id="stage-indicator">第 1 關 / 共 4 關</span>
+                <span id="live-score">目前得分：0 分</span>
+            </div>
+            <div class="w-full h-4 bg-white/80 rounded-full border-2 border-amber-200 overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500 rounded-full" style="width: 25%"></div>
+            </div>
+        </div>
+
+        <!-- 關卡容器 -->
+        <section id="page-stage" class="hidden cute-card p-5 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-dashed border-amber-200">
+                <div>
+                    <h2 id="stage-title" class="text-2xl font-black text-indigo-700"></h2>
+                    <p id="stage-desc" class="text-stone-500 text-sm sm:text-base mt-0.5"></p>
+                </div>
+                <span id="stage-points-badge" class="bg-rose-100 text-rose-600 font-black px-3.5 py-1 rounded-full text-sm"></span>
+            </div>
+
+            <div id="questions-container" class="space-y-5"></div>
+
+            <div class="mt-7 flex justify-center gap-3">
+                <button id="submit-stage-btn" onclick="submitCurrentStage()" class="cute-btn bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black text-lg px-8 py-3 rounded-full">
+                    ✅ 提交本關答案
+                </button>
+                <button id="next-stage-btn" onclick="goNextStage()" class="hidden cute-btn bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black text-lg px-8 py-3 rounded-full">
+                    ➡️ 前往下一關
+                </button>
+            </div>
+        </section>
+
+        <!-- 結算證書頁 -->
+        <section id="page-result" class="hidden cute-card p-6 sm:p-10 text-center">
+            <div class="text-6xl mb-2">🏆</div>
+            <div class="inline-block bg-amber-100 text-amber-800 font-bold px-4 py-1 rounded-full text-sm mb-2">
+                任務完成結算證書
+            </div>
+            <h2 id="result-name" class="text-2xl sm:text-3xl font-black text-indigo-700 mb-1"></h2>
+            <p id="result-rank" class="text-lg font-bold text-pink-600 mb-4"></p>
+
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-3 border-amber-300 rounded-3xl p-6 max-w-md mx-auto mb-6">
+                <div class="text-stone-500 font-bold text-sm">總成績</div>
+                <div class="text-6xl font-black text-amber-600 my-1">
+                    <span id="result-total">0</span><span class="text-2xl text-stone-400"> / 100</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 mt-4 text-sm font-bold">
+                    <div class="bg-white rounded-xl p-2 border border-amber-200">① 數對稱軸：<span id="res-s1" class="text-indigo-600">0</span>/28</div>
+                    <div class="bg-white rounded-xl p-2 border border-amber-200">② 真相揭密：<span id="res-s2" class="text-indigo-600">0</span>/24</div>
+                    <div class="bg-white rounded-xl p-2 border border-amber-200">③ 數量密碼：<span id="res-s3" class="text-indigo-600">0</span>/24</div>
+                    <div class="bg-white rounded-xl p-2 border border-amber-200">④ 畫對稱軸：<span id="res-s4" class="text-indigo-600">0</span>/24</div>
+                </div>
+            </div>
+
+            <!-- 錯題回顧區 -->
+            <div id="review-section" class="text-left max-w-2xl mx-auto mb-6">
+                <h3 class="font-black text-lg text-stone-700 mb-2">📝 偵探錯題回顧</h3>
+                <div id="review-list" class="space-y-2.5"></div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="restartGame()" class="cute-btn bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black px-7 py-3 rounded-full">
+                    🔄 再挑戰一次
+                </button>
+                <button onclick="openTeacherModal()" class="cute-btn bg-indigo-100 text-indigo-700 font-black px-7 py-3 rounded-full">
+                    📊 查看成績紀錄
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 老師後台 Modal -->
+    <div id="teacher-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl border-4 border-indigo-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-indigo-600 text-white px-5 py-4 flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-xl">📊 老師即時成績後台（小四丙）</h3>
+                    <p id="cloud-status" class="text-xs text-indigo-100 mt-0.5">連線檢查中...</p>
+                </div>
+                <button onclick="closeTeacherModal()" class="bg-white/20 hover:bg-white/30 text-white font-bold px-3 py-1.5 rounded-xl">✕ 關閉</button>
+            </div>
+            <div class="p-4 bg-indigo-50 border-b border-indigo-100 flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex gap-4 text-sm font-bold text-indigo-900">
+                    <span>已繳交：<strong id="stat-count" class="text-indigo-600 text-lg">0</strong> 人</span>
+                    <span>平均分：<strong id="stat-avg" class="text-emerald-600 text-lg">0</strong> 分</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="copyCSV()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3.5 py-1.5 rounded-xl text-sm">📋 複製 CSV 報表</button>
+                    <button onclick="showClearConfirm(true)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3.5 py-1.5 rounded-xl text-sm">🗑️ 清除本機暫存</button>
+                </div>
+            </div>
+
+            <!-- 自訂清除確認條 -->
+            <div id="clear-confirm-bar" class="hidden bg-rose-50 border-b border-rose-200 px-4 py-2.5 flex items-center justify-between text-sm">
+                <span class="text-rose-800 font-bold">確定要清空本機暫存紀錄嗎？（Google 試算表上的資料不會被刪除）</span>
+                <div class="flex gap-2">
+                    <button onclick="clearAllCloudRecords()" class="bg-rose-600 text-white font-bold px-3 py-1 rounded-lg">確定清空</button>
+                    <button onclick="showClearConfirm(false)" class="bg-white border border-stone-300 px-3 py-1 rounded-lg font-bold">取消</button>
+                </div>
+            </div>
+
+            <div class="p-4 overflow-auto flex-1">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="bg-stone-100 text-stone-700">
+                            <th class="p-2.5 rounded-tl-xl">完成時間</th>
+                            <th class="p-2.5">學號</th>
+                            <th class="p-2.5 text-center">總分</th>
+                            <th class="p-2.5 text-center">①數軸</th>
+                            <th class="p-2.5 text-center">②揭密</th>
+                            <th class="p-2.5 text-center">③密碼</th>
+                            <th class="p-2.5 text-center">④畫軸</th>
+                            <th class="p-2.5 rounded-tr-xl">錯題摘要</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-table-body" class="divide-y divide-stone-100">
+                        <tr><td colspan="8" class="p-6 text-center text-stone-400 font-bold">目前尚無成績紀錄</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示訊息 Toast -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] bg-stone-800 text-white font-bold px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-sm sm:text-base">
+        <span id="toast-icon">✨</span>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- 主邏輯腳本 -->
+    <script>
+        let soundEnabled = true;
+        let studentName = '';
+        let currentStageIdx = 0;
+        let stageScores = [0, 0, 0, 0];
+        let stageSubmitted = [false, false, false, false];
+        let wrongRecords = [];
+        let userAnswers = {};
+
+        // 音效系統 (Web Audio API)
+        function playTone(freq, duration = 0.12, type = 'sine') {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function playCorrect() {
+            playTone(523.25, 0.12, 'triangle');
+            setTimeout(() => playTone(659.25, 0.12, 'triangle'), 100);
+            setTimeout(() => playTone(783.99, 0.2, 'triangle'), 200);
+        }
+
+        function playWrong() {
+            playTone(220, 0.15, 'sawtooth');
+            setTimeout(() => playTone(185, 0.22, 'sawtooth'), 120);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊 音效開' : '🔇 音效關';
+        }
+
+        function showToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function launchConfetti() {
+            const colors = ['#F59E0B', '#EC4899', '#10B981', '#3B82F6', '#8B5CF6'];
+            for (let i = 0; i < 45; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                el.style.animationDuration = (2 + Math.random() * 2) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 4200);
+            }
+        }
+
+        function getDecagonSVG() {
+            const cx = 55, cy = 55, r = 40;
+            const pts = [];
+            for (let i = 0; i < 10; i++) {
+                const angle = (Math.PI * 2 * i) / 10 - Math.PI / 2;
+                pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+            }
+            return `<svg viewBox="0 0 110 110" class="w-24 h-24 mx-auto">
+                <polygon points="${pts.join(' ')}" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="3.5" stroke-linejoin="round"/>
+            </svg>`;
+        }
+
+        // 四大關卡題庫 (總分 28 + 24 + 24 + 24 = 100) — 完全還原原本截圖內容
+        const stages = [
+            {
+                title: '幾何偵探數對稱軸',
+                desc: '記得試試「直放、橫放、斜放」所有方向喔！提交後會出現可愛的虛線動畫！',
+                badgeText: '第一關｜28 分',
+                badgeClass: 'bg-sky-100 text-sky-700',
+                themeClass: 'stage-theme-0',
+                titleClass: 'text-stone-800',
+                submitText: '✨ 提交並開啟動態虛線驗證',
+                submitClass: 'bg-gradient-to-r from-sky-400 to-blue-500',
+                isPillStage: true,
+                questions: [
+                    {
+                        id: 's1q1', pts: 7, name: '正方形',
+                        options: ['0條', '1條', '2條', '3條', '4條', '6條', '無限多條'],
+                        answer: 4,
+                        explain: '正方形有 2 條直橫對稱軸＋2 條斜放對稱軸，共 4 條！',
+                        svg: (showAxis) => `<svg viewBox="0 0 110 110" class="w-28 h-28 mx-auto">
+                            <rect x="20" y="20" width="70" height="70" rx="3" fill="#D1FAE5" stroke="#10B981" stroke-width="3.5"/>
+                            ${showAxis ? `
+                                <line x1="55" y1="8" x2="55" y2="102" stroke="#EF4444" stroke-width="2.5" class="dash-anim"/>
+                                <line x1="8" y1="55" x2="102" y2="55" stroke="#EF4444" stroke-width="2.5" class="dash-anim"/>
+                                <line x1="12" y1="12" x2="98" y2="98" stroke="#3B82F6" stroke-width="2.5" class="dash-anim"/>
+                                <line x1="98" y1="12" x2="12" y2="98" stroke="#3B82F6" stroke-width="2.5" class="dash-anim"/>
+                            ` : ''}
+                        </svg>`
+                    },
+                    {
+                        id: 's1q2', pts: 7, name: '平行四邊形',
+                        options: ['0條', '1條', '2條', '3條', '4條', '6條', '無限多條'],
+                        answer: 0,
+                        explain: '平行四邊形沿任何直線對摺都不能完全重疊，所以有 0 條對稱軸！',
+                        svg: () => `<svg viewBox="0 0 120 100" class="w-28 h-28 mx-auto">
+                            <polygon points="32,25 100,25 84,78 16,78" fill="#DDD6FE" stroke="#8B5CF6" stroke-width="3.5" stroke-linejoin="round"/>
+                        </svg>`
+                    },
+                    {
+                        id: 's1q3', pts: 7, name: '等邊三角形',
+                        options: ['0條', '1條', '2條', '3條', '4條', '6條', '無限多條'],
+                        answer: 3,
+                        explain: '等邊三角形是正三邊形，共有 3 條對稱軸。',
+                        svg: (showAxis) => `<svg viewBox="0 0 110 105" class="w-28 h-28 mx-auto">
+                            <polygon points="55,16 15,84 95,84" fill="#FED7AA" stroke="#F97316" stroke-width="3.5" stroke-linejoin="round"/>
+                            ${showAxis ? `
+                                <line x1="55" y1="8" x2="55" y2="94" stroke="#EF4444" stroke-width="2.5" class="dash-anim"/>
+                                <line x1="15" y1="84" x2="82" y2="42" stroke="#EF4444" stroke-width="2.5" class="dash-anim"/>
+                                <line x1="95" y1="84" x2="28" y2="42" stroke="#EF4444" stroke-width="2.5" class="dash-anim"/>
+                            ` : ''}
+                        </svg>`
+                    },
+                    {
+                        id: 's1q4', pts: 7, name: '正六邊形',
+                        options: ['0條', '1條', '2條', '3條', '4條', '6條', '無限多條'],
+                        answer: 5,
+                        explain: '正六邊形有 6 條邊、6 個相等的角，共有 6 條對稱軸。',
+                        svg: (showAxis) => `<svg viewBox="0 0 120 110" class="w-28 h-28 mx-auto">
+                            <polygon points="60,15 96,35 96,75 60,95 24,75 24,35" fill="#FEF3C7" stroke="#F59E0B" stroke-width="3.5" stroke-linejoin="round"/>
+                            ${showAxis ? `
+                                <line x1="60" y1="8" x2="60" y2="102" stroke="#EF4444" stroke-width="2" class="dash-anim"/>
+                                <line x1="16" y1="55" x2="104" y2="55" stroke="#EF4444" stroke-width="2" class="dash-anim"/>
+                                <line x1="20" y1="32" x2="100" y2="78" stroke="#3B82F6" stroke-width="2" class="dash-anim"/>
+                                <line x1="100" y1="32" x2="20" y2="78" stroke="#3B82F6" stroke-width="2" class="dash-anim"/>
+                                <line x1="38" y1="18" x2="82" y2="92" stroke="#10B981" stroke-width="2" class="dash-anim"/>
+                                <line x1="82" y1="18" x2="38" y2="92" stroke="#10B981" stroke-width="2" class="dash-anim"/>
+                            ` : ''}
+                        </svg>`
+                    }
+                ]
+            },
+            {
+                title: '偵探放大鏡：對稱軸真相大揭密',
+                desc: '仔細觀察對稱軸的規則、方向與陷阱，選出最正確的答案！',
+                badgeText: '第二關｜24 分',
+                badgeClass: 'bg-purple-100 text-purple-700',
+                themeClass: 'stage-theme-1',
+                titleClass: 'text-stone-800',
+                submitText: '🔎 提交第二關答案',
+                submitClass: 'bg-gradient-to-r from-purple-500 to-indigo-500',
+                questions: [
+                    {
+                        id: 's2q1', pts: 8,
+                        text: '長方形的「對角線」（紅虛線）是不是對稱軸？',
+                        svg: `<svg viewBox="0 0 120 80" class="w-28 h-20 mx-auto"><rect x="16" y="14" width="88" height="52" rx="3" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/><line x1="16" y1="14" x2="104" y2="66" stroke="#EF4444" stroke-width="3" stroke-dasharray="6 4"/></svg>`,
+                        options: ['✅ 是，因為它把長方形面積平分成一樣大的兩半', '❌ 不是，因為沿它對摺後，兩角會突出翹起，無法完全重疊'],
+                        answer: 1,
+                        explain: '「平分」不等於「完全重疊」！長方形沿對角線對摺會有角落突出，所以不是對稱軸。'
+                    },
+                    {
+                        id: 's2q2', pts: 8,
+                        text: '畫對稱軸時應該用「實線」還是「虛線」？對稱軸可以有哪些方向？',
+                        svg: `<svg viewBox="0 0 110 110" class="w-24 h-24 mx-auto">
+                            <rect x="23" y="23" width="64" height="64" rx="2" fill="#D1FAE5" stroke="#10B981" stroke-width="3"/>
+                            <line x1="55" y1="10" x2="55" y2="100" stroke="#EF4444" stroke-width="2.2" stroke-dasharray="5 4"/>
+                            <line x1="10" y1="55" x2="100" y2="55" stroke="#EF4444" stroke-width="2.2" stroke-dasharray="5 4"/>
+                            <line x1="15" y1="15" x2="95" y2="95" stroke="#3B82F6" stroke-width="2.2" stroke-dasharray="5 4"/>
+                            <line x1="95" y1="15" x2="15" y2="95" stroke="#3B82F6" stroke-width="2.2" stroke-dasharray="5 4"/>
+                        </svg>`,
+                        options: ['實線；只能直放或橫放', '虛線；只能直放或橫放', '虛線；直放、橫放、斜放都可以！'],
+                        answer: 2,
+                        explain: '摺痕所在的直線叫做對稱軸，作圖時要用虛線表示，而且直放、橫放、斜放都可以！'
+                    },
+                    {
+                        id: 's2q3', pts: 8,
+                        text: '如果把圓形對準「正中間」平分對摺，圓形總共有多少條對稱軸？',
+                        svg: `<svg viewBox="0 0 100 100" class="w-24 h-24 mx-auto">
+                            <circle cx="50" cy="50" r="34" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="3"/>
+                            <line x1="50" y1="8" x2="50" y2="92" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 4"/>
+                            <line x1="8" y1="50" x2="92" y2="50" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 4"/>
+                            <line x1="20" y1="20" x2="80" y2="80" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 4"/>
+                            <line x1="80" y1="20" x2="20" y2="80" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 4"/>
+                            <circle cx="50" cy="50" r="3" fill="#EF4444"/>
+                        </svg>`,
+                        options: ['2 條（直放與橫放）', '4 條', '8 條', '無限多條！'],
+                        answer: 3,
+                        explain: '圓形只要對準正中間平分對摺，從任何方向摺都能完全重疊，所以有無限多條對稱軸！'
+                    }
+                ]
+            },
+            {
+                title: '數量密碼大挑戰',
+                desc: '運用「正 n 邊形有 n 條對稱軸」密碼，完成這兩題！',
+                badgeText: '第三關｜24 分',
+                badgeClass: 'bg-orange-100 text-orange-700',
+                themeClass: 'stage-theme-2',
+                titleClass: 'text-stone-800',
+                submitText: '🔑 提交第三關答案',
+                submitClass: 'bg-gradient-to-r from-orange-400 to-rose-400',
+                questions: [
+                    {
+                        id: 's3q1', pts: 12,
+                        text: '密碼預測：正多邊形有「正 n 邊形 → n 條對稱軸」規律，請問「正十邊形」有多少條對稱軸？',
+                        svg: getDecagonSVG(),
+                        options: ['5 條', '8 條', '10 條', '20 條'],
+                        answer: 2,
+                        explain: '正十邊形各邊相等、各角相等，所以共有 10 條對稱軸！'
+                    },
+                    {
+                        id: 's3q2', pts: 12,
+                        text: '長方形也是四邊形，為甚麼它只有 2 條對稱軸，而不是 4 條？',
+                        svg: `<svg viewBox="0 0 120 80" class="w-28 h-20 mx-auto">
+                            <rect x="18" y="16" width="84" height="48" rx="3" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="3"/>
+                            <line x1="60" y1="6" x2="60" y2="74" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="6 4"/>
+                            <line x1="8" y1="40" x2="112" y2="40" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="6 4"/>
+                        </svg>`,
+                        options: ['因為它不是四邊形', '因為它的四條邊不完全相等（鄰邊不等），不是正四邊形', '因為它的四個角不是直角'],
+                        answer: 1,
+                        explain: '長方形的鄰邊不等，不是正四邊形，所以不適用「正 n 邊形有 n 條對稱軸」的規律！'
+                    }
+                ]
+            },
+            {
+                title: '用虛線畫出下面各圖的對稱軸',
+                desc: '點選下方方向按鈕，就能在圖形上預覽你畫出的虛線對稱軸喔！',
+                badgeText: '第四關｜24 分',
+                badgeClass: 'bg-teal-100 text-teal-700',
+                themeClass: 'stage-theme-3',
+                titleClass: 'text-stone-800',
+                submitText: '🏆 提交並領取結案證書',
+                submitClass: 'bg-gradient-to-r from-teal-500 to-emerald-500',
+                isDrawStage: true,
+                questions: [
+                    {
+                        id: 's4q1', pts: 8, name: '藍色等腰直角三角形',
+                        correctDir: 'diag_bl_tr',
+                        explain: '等腰直角三角形的對稱軸經過直角頂點與斜邊中點，方向是斜放（╱）！',
+                        drawSVG: (dir, showAnswer) => {
+                            const line = dir ? getDrawLineSVG('tri', dir, false) : '';
+                            const ans = showAnswer ? getDrawLineSVG('tri', 'diag_bl_tr', true) : '';
+                            return `<svg viewBox="0 0 120 120" class="w-32 h-32 mx-auto bg-white rounded-2xl border-2 border-dashed border-stone-200">
+                                <polygon points="24,24 24,96 96,96" fill="#93A5CF" stroke="#374151" stroke-width="2.5" stroke-linejoin="round"/>
+                                ${line}${ans}
+                            </svg>`;
+                        }
+                    },
+                    {
+                        id: 's4q2', pts: 8, name: '綠色雙尾箭頭',
+                        correctDir: 'diag_tl_br',
+                        explain: '綠色箭頭指向左上方，沿著箭尖與尾槽的斜放（╲）中線對摺，兩邊完全重疊！',
+                        drawSVG: (dir, showAnswer) => {
+                            const line = dir ? getDrawLineSVG('arrow', dir, false) : '';
+                            const ans = showAnswer ? getDrawLineSVG('arrow', 'diag_tl_br', true) : '';
+                            return `<svg viewBox="0 0 120 120" class="w-32 h-32 mx-auto bg-white rounded-2xl border-2 border-dashed border-stone-200">
+                                <g transform="rotate(-45 60 60)">
+                                    <polygon points="60,15 86,44 72,44 72,96 60,82 48,96 48,44 34,44" fill="#86B96D" stroke="#3F6212" stroke-width="2.2" stroke-linejoin="round"/>
+                                </g>
+                                ${line}${ans}
+                            </svg>`;
+                        }
+                    },
+                    {
+                        id: 's4q3', pts: 8, name: '黃色缺口圓形',
+                        correctDir: 'diag_tl_br',
+                        explain: '缺口朝向左上方，對稱軸必須平分缺口並穿過圓形正中間，方向是斜放（╲）！',
+                        drawSVG: (dir, showAnswer) => {
+                            const line = dir ? getDrawLineSVG('pac', dir, false) : '';
+                            const ans = showAnswer ? getDrawLineSVG('pac', 'diag_tl_br', true) : '';
+                            return `<svg viewBox="0 0 120 120" class="w-32 h-32 mx-auto bg-white rounded-2xl border-2 border-dashed border-stone-200">
+                                <path d="M 60 60 L 42 22 A 42 42 0 1 1 22 76 Z" fill="#FCD34D" stroke="#451A03" stroke-width="2.5" stroke-linejoin="round"/>
+                                ${line}${ans}
+                            </svg>`;
+                        }
+                    }
+                ]
+            }
+        ];
+
+        function getDrawLineSVG(shape, dir, isCorrectOverlay) {
+            const color = isCorrectOverlay ? '#EF4444' : '#7C3AED';
+            const cls = isCorrectOverlay ? 'dash-anim' : '';
+            const dash = isCorrectOverlay ? '8 5' : '6 5';
+            let x1 = 60, y1 = 10, x2 = 60, y2 = 110;
+            if (dir === 'vert') { x1 = 60; y1 = 10; x2 = 60; y2 = 110; }
+            else if (dir === 'horiz') { x1 = 10; y1 = 60; x2 = 110; y2 = 60; }
+            else if (dir === 'diag_tl_br') {
+                if (shape === 'pac') { x1 = 11; y1 = 41; x2 = 109; y2 = 79; }
+                else { x1 = 14; y1 = 14; x2 = 106; y2 = 106; }
+            }
+            else if (dir === 'diag_bl_tr') {
+                if (shape === 'tri') { x1 = 14; y1 = 106; x2 = 74; y2 = 46; }
+                else if (shape === 'pac') { x1 = 14; y1 = 83; x2 = 106; y2 = 37; }
+                else { x1 = 14; y1 = 106; x2 = 106; y2 = 14; }
+            }
+            return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${isCorrectOverlay ? 3.5 : 3}" stroke-dasharray="${dash}" class="${cls}" stroke-linecap="round"/>`;
+        }
+
+        function startGame() {
+            const input = document.getElementById('student-id-input');
+            const val = input.value.trim();
+            if (!val || Number(val) < 1 || Number(val) > 60) {
+                showToast('請先輸入正確的學號（1～60）喔！', '⚠️');
+                input.focus();
+                return;
+            }
+            studentName = `小四丙 ${val} 號`;
+            currentStageIdx = 0;
+            stageScores = [0, 0, 0, 0];
+            stageSubmitted = [false, false, false, false];
+            wrongRecords = [];
+            userAnswers = {};
+
+            document.getElementById('player-badge').textContent = `偵探：${studentName}`;
+            document.getElementById('player-badge').classList.remove('hidden');
+            document.getElementById('page-welcome').classList.add('hidden');
+            document.getElementById('page-result').classList.add('hidden');
+            document.getElementById('progress-wrapper').classList.remove('hidden');
+            document.getElementById('page-stage').classList.remove('hidden');
+
+            playTone(440, 0.1, 'triangle');
+            renderStage(0);
+        }
+
+        function renderStage(idx) {
+            const st = stages[idx];
+            const pageStage = document.getElementById('page-stage');
+            pageStage.className = `cute-card p-5 sm:p-8 ${st.themeClass}`;
+
+            document.getElementById('stage-indicator').textContent = `第 ${idx + 1} / 4 關`;
+            document.getElementById('progress-bar').style.width = `${((idx + 1) / 4) * 100}%`;
+            const totalNow = stageScores.reduce((a, b) => a + b, 0);
+            document.getElementById('live-score').textContent = `得分：${totalNow} / 100`;
+
+            const titleEl = document.getElementById('stage-title');
+            titleEl.textContent = st.title;
+            titleEl.className = `text-2xl sm:text-3xl font-black ${st.titleClass}`;
+            document.getElementById('stage-desc').textContent = st.desc;
+
+            const badgeEl = document.getElementById('stage-points-badge');
+            badgeEl.textContent = st.badgeText;
+            badgeEl.className = `${st.badgeClass} font-black px-3.5 py-1 rounded-full text-xs sm:text-sm`;
+
+            const submitBtn = document.getElementById('submit-stage-btn');
+            submitBtn.textContent = st.submitText;
+            submitBtn.className = `cute-btn ${st.submitClass} text-white font-black text-lg px-9 py-3 rounded-full`;
+            submitBtn.classList.remove('hidden');
+            document.getElementById('next-stage-btn').classList.add('hidden');
+
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            if (st.isPillStage) {
+                container.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+                st.questions.forEach((q) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-sky-50/40 border-2 border-sky-200 rounded-2xl p-5 text-center';
+                    card.id = `card-${q.id}`;
+                    const optsHtml = q.options.map((opt, oIdx) => `
+                        <button type="button" onclick="selectPillOption('${q.id}', ${oIdx})" id="opt-${q.id}-${oIdx}"
+                            class="pill-btn px-3.5 py-1.5 text-sm">
+                            ${opt}
+                        </button>
+                    `).join('');
+                    card.innerHTML = `
+                        <h3 class="font-black text-lg text-stone-800 mb-3">${q.name}</h3>
+                        <div id="svg-wrap-${q.id}" class="bg-white rounded-2xl p-3 border-2 border-dashed border-stone-200 w-36 h-36 mx-auto flex items-center justify-center mb-3">
+                            ${q.svg(false)}
+                        </div>
+                        <p class="text-xs font-bold text-stone-500 mb-2.5">請問共有幾條對稱軸？</p>
+                        <div class="flex flex-wrap justify-center gap-2">${optsHtml}</div>
+                        <div id="fb-${q.id}" class="hidden mt-3 p-2.5 rounded-xl text-xs font-bold"></div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else if (st.isDrawStage) {
+                container.className = 'grid grid-cols-1 sm:grid-cols-3 gap-4';
+                st.questions.forEach((q, qIdx) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-teal-50/35 border-2 border-teal-200/80 rounded-2xl p-4 text-center';
+                    card.id = `card-${q.id}`;
+                    const dirButtons = [
+                        { key: 'vert', label: '直放 (│)' },
+                        { key: 'horiz', label: '橫放 (─)' },
+                        { key: 'diag_bl_tr', label: '斜放 (╱)' },
+                        { key: 'diag_tl_br', label: '斜放 (╲)' }
+                    ].map(d => `
+                        <button type="button" onclick="selectDrawDir('${q.id}', '${d.key}')" id="dir-${q.id}-${d.key}"
+                            class="option-btn font-bold px-2.5 py-2 text-xs sm:text-sm text-center">
+                            ${d.label}
+                        </button>
+                    `).join('');
+                    card.innerHTML = `
+                        <div class="text-xs font-black text-teal-600 mb-1">Q${qIdx + 1}（${q.pts} 分）</div>
+                        <h3 class="font-black text-base text-stone-800 mb-3">${q.name}</h3>
+                        <div id="draw-preview-${q.id}" class="mb-3">${q.drawSVG(null, false)}</div>
+                        <p class="text-xs font-bold text-stone-500 mb-2">請點選正確的虛線對稱軸方向：</p>
+                        <div class="grid grid-cols-2 gap-2">${dirButtons}</div>
+                        <div id="fb-${q.id}" class="hidden mt-3 p-2.5 rounded-xl text-xs font-bold text-left"></div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else {
+                container.className = 'space-y-4';
+                const isStage2 = idx === 1;
+                const cardBorder = isStage2 ? 'border-purple-200 bg-purple-50/30' : 'border-amber-300 bg-amber-50/40';
+                const qLabelColor = isStage2 ? 'text-purple-600' : 'text-orange-500';
+                st.questions.forEach((q, qIdx) => {
+                    const card = document.createElement('div');
+                    card.className = `border-2 rounded-2xl p-4 sm:p-5 ${cardBorder}`;
+                    card.id = `card-${q.id}`;
+                    const optsHtml = q.options.map((opt, oIdx) => `
+                        <button type="button" onclick="selectOption('${q.id}', ${oIdx})" id="opt-${q.id}-${oIdx}"
+                            class="option-btn text-left font-bold px-4 py-3 text-sm sm:text-base flex items-center gap-2">
+                            <span>${opt}</span>
+                        </button>
+                    `).join('');
+                    card.innerHTML = `
+                        <div class="flex flex-col sm:flex-row gap-4 items-center">
+                            <div class="bg-white rounded-2xl p-3 border-2 border-dashed border-stone-200 shrink-0 w-32 h-28 flex items-center justify-center">
+                                ${q.svg}
+                            </div>
+                            <div class="flex-1 w-full">
+                                <div class="text-xs font-black ${qLabelColor} mb-1">Q${qIdx + 1}（${q.pts} 分）</div>
+                                <div class="font-bold text-base sm:text-lg text-stone-800 mb-3">${q.text}</div>
+                                <div class="grid grid-cols-1 ${idx === 2 ? 'sm:grid-cols-2' : ''} gap-2.5">${optsHtml}</div>
+                                <div id="fb-${q.id}" class="hidden mt-3 p-3 rounded-xl text-sm font-bold"></div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        function selectPillOption(qId, oIdx) {
+            if (stageSubmitted[currentStageIdx]) return;
+            userAnswers[qId] = oIdx;
+            const q = stages[currentStageIdx].questions.find(x => x.id === qId);
+            q.options.forEach((_, idx) => {
+                document.getElementById(`opt-${qId}-${idx}`).classList.remove('selected');
+            });
+            document.getElementById(`opt-${qId}-${oIdx}`).classList.add('selected');
+            playTone(500, 0.06, 'sine');
+        }
+
+        function selectDrawDir(qId, dir) {
+            if (stageSubmitted[currentStageIdx]) return;
+            userAnswers[qId] = dir;
+            const keys = ['vert', 'horiz', 'diag_tl_br', 'diag_bl_tr'];
+            keys.forEach(k => document.getElementById(`dir-${qId}-${k}`).classList.remove('selected'));
+            document.getElementById(`dir-${qId}-${dir}`).classList.add('selected');
+            const q = stages[currentStageIdx].questions.find(x => x.id === qId);
+            document.getElementById(`draw-preview-${qId}`).innerHTML = q.drawSVG(dir, false);
+            playTone(520, 0.06, 'sine');
+        }
+
+        function selectOption(qId, oIdx) {
+            if (stageSubmitted[currentStageIdx]) return;
+            userAnswers[qId] = oIdx;
+            const q = stages[currentStageIdx].questions.find(x => x.id === qId);
+            q.options.forEach((_, idx) => {
+                document.getElementById(`opt-${qId}-${idx}`).classList.remove('selected');
+            });
+            document.getElementById(`opt-${qId}-${oIdx}`).classList.add('selected');
+            playTone(500, 0.06, 'sine');
+        }
+
+        function submitCurrentStage() {
+            const st = stages[currentStageIdx];
+            const unanswered = st.questions.some(q => userAnswers[q.id] === undefined);
+            if (unanswered) {
+                showToast('還有題目未作答，請全部完成後再提交喔！', '⚠️');
+                return;
+            }
+            stageSubmitted[currentStageIdx] = true;
+            let score = 0;
+
+            st.questions.forEach((q, qIdx) => {
+                const fb = document.getElementById(`fb-${q.id}`);
+                fb.classList.remove('hidden');
+
+                if (st.isPillStage) {
+                    const userAns = userAnswers[q.id];
+                    const isCorrect = userAns === q.answer;
+                    document.getElementById(`opt-${q.id}-${q.answer}`).classList.add('correct');
+                    const wrap = document.getElementById(`svg-wrap-${q.id}`);
+                    if (wrap) wrap.innerHTML = q.svg(true);
+                    if (!isCorrect) {
+                        document.getElementById(`opt-${q.id}-${userAns}`).classList.add('wrong');
+                        fb.className = 'mt-3 p-2.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-800';
+                        fb.textContent = `❌ ${q.explain}`;
+                        wrongRecords.push(`關${currentStageIdx + 1}-Q${qIdx + 1}`);
+                    } else {
+                        score += q.pts;
+                        fb.className = 'mt-3 p-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+                        fb.textContent = `✅ 答對了！${q.explain}`;
+                    }
+                } else if (!st.isDrawStage) {
+                    const userAns = userAnswers[q.id];
+                    const isCorrect = userAns === q.answer;
+                    document.getElementById(`opt-${q.id}-${q.answer}`).classList.add('correct');
+                    if (!isCorrect) {
+                        document.getElementById(`opt-${q.id}-${userAns}`).classList.add('wrong');
+                        fb.className = 'mt-3 p-3 rounded-xl text-sm font-bold bg-rose-100 text-rose-800';
+                        fb.textContent = `❌ 再想想：${q.explain}`;
+                        wrongRecords.push(`關${currentStageIdx + 1}-Q${qIdx + 1}`);
+                    } else {
+                        score += q.pts;
+                        fb.className = 'mt-3 p-3 rounded-xl text-sm font-bold bg-emerald-100 text-emerald-800';
+                        fb.textContent = `✅ 答對了！${q.explain}`;
+                    }
+                } else {
+                    const userDir = userAnswers[q.id];
+                    const isCorrect = userDir === q.correctDir;
+                    document.getElementById(`dir-${q.id}-${q.correctDir}`).classList.add('correct');
+                    document.getElementById(`draw-preview-${q.id}`).innerHTML = q.drawSVG(userDir, true);
+                    if (!isCorrect) {
+                        document.getElementById(`dir-${q.id}-${userDir}`).classList.add('wrong');
+                        fb.className = 'mt-3 p-3 rounded-xl text-sm font-bold bg-rose-100 text-rose-800';
+                        fb.textContent = `❌ 紅色虛線才是正確位置！${q.explain}`;
+                        wrongRecords.push(`關${currentStageIdx + 1}-Q${qIdx + 1}`);
+                    } else {
+                        score += q.pts;
+                        fb.className = 'mt-3 p-3 rounded-xl text-sm font-bold bg-emerald-100 text-emerald-800';
+                        fb.textContent = `🎉 答對 (+${q.pts}分)！${q.explain}`;
+                    }
+                }
+            });
+
+            stageScores[currentStageIdx] = score;
+            const totalNow = stageScores.reduce((a, b) => a + b, 0);
+            document.getElementById('live-score').textContent = `得分：${totalNow} / 100`;
+
+            if (score > 0) playCorrect();
+            else playWrong();
+
+            document.getElementById('submit-stage-btn').classList.add('hidden');
+            const nextBtn = document.getElementById('next-stage-btn');
+            if (currentStageIdx < 3) {
+                nextBtn.textContent = '➡️ 前往下一關';
+                nextBtn.className = 'cute-btn bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black text-lg px-8 py-3 rounded-full';
+            } else {
+                nextBtn.textContent = '🎓 查看我的成績證書 →';
+                nextBtn.className = 'cute-btn bg-gradient-to-r from-amber-400 to-yellow-500 text-stone-800 font-black text-lg px-9 py-3.5 rounded-full';
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        function goNextStage() {
+            if (currentStageIdx < 3) {
+                currentStageIdx++;
+                renderStage(currentStageIdx);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResultPage();
+            }
+        }
+
+        function showResultPage() {
+            document.getElementById('page-stage').classList.add('hidden');
+            document.getElementById('progress-wrapper').classList.add('hidden');
+            document.getElementById('page-result').classList.remove('hidden');
+
+            const total = stageScores.reduce((a, b) => a + b, 0);
+            document.getElementById('result-name').textContent = `🎉 恭喜 ${studentName}！`;
+            document.getElementById('result-total').textContent = total;
+            document.getElementById('res-s1').textContent = stageScores[0];
+            document.getElementById('res-s2').textContent = stageScores[1];
+            document.getElementById('res-s3').textContent = stageScores[2];
+            document.getElementById('res-s4').textContent = stageScores[3];
+
+            let rank = '🌱 幾何實習小偵探';
+            if (total === 100) rank = '👑 滿分神探・對稱大師！';
+            else if (total >= 80) rank = '🥇 金牌幾何大偵探！';
+            else if (total >= 60) rank = '🥈 銀牌幾何偵探！';
+            document.getElementById('result-rank').textContent = rank;
+
+            const reviewList = document.getElementById('review-list');
+            if (wrongRecords.length === 0) {
+                reviewList.innerHTML = `<div class="bg-emerald-50 border-2 border-emerald-200 text-emerald-700 font-bold p-4 rounded-2xl text-center">🌟 太厲害了！全部答對，沒有任何錯題！</div>`;
+            } else {
+                reviewList.innerHTML = `<div class="bg-amber-50 border-2 border-amber-200 text-amber-800 font-bold p-4 rounded-2xl">需要再複習的題號：${wrongRecords.join('、')}</div>`;
+            }
+
+            if (total >= 80) launchConfetti();
+
+            if (typeof window.uploadScoreToCloud === 'function') {
+                window.uploadScoreToCloud({
+                    studentName,
+                    totalScore: total,
+                    stageScores: [...stageScores],
+                    wrongSummary: wrongRecords.length ? wrongRecords.join('、') : '全對！'
+                });
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('page-result').classList.add('hidden');
+            document.getElementById('page-welcome').classList.remove('hidden');
+            document.getElementById('player-badge').classList.add('hidden');
+            document.getElementById('student-id-input').value = '';
+        }
+
+        // 老師後台介面控制
+        window.openTeacherModal = function() {
+            document.getElementById('teacher-modal').classList.remove('hidden');
+        };
+        function closeTeacherModal() {
+            document.getElementById('teacher-modal').classList.add('hidden');
+            showClearConfirm(false);
+        }
+        function showClearConfirm(show) {
+            document.getElementById('clear-confirm-bar').classList.toggle('hidden', !show);
+        }
+        function renderTeacherTable(list) {
+            const tbody = document.getElementById('teacher-table-body');
+            const countEl = document.getElementById('stat-count');
+            const avgEl = document.getElementById('stat-avg');
+            if (!list || list.length === 0) {
+                countEl.textContent = '0';
+                avgEl.textContent = '0';
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-stone-400 font-bold">目前尚無成績紀錄</td></tr>`;
+                return;
+            }
+            // 安全過濾函數：若 Google 試算表把數字誤轉成日期（會變成超大負數），自動歸零或加總還原
+            const safeScore = (val, max) => {
+                const n = Number(val);
+                if (!Number.isFinite(n) || n < 0 || n > max) return 0;
+                return Math.round(n);
+            };
+            const normalizeRecord = (r) => {
+                const rawS = r.stageScores || [0, 0, 0, 0];
+                const s = [
+                    safeScore(rawS[0], 28),
+                    safeScore(rawS[1], 24),
+                    safeScore(rawS[2], 24),
+                    safeScore(rawS[3], 24)
+                ];
+                let total = safeScore(r.totalScore, 100);
+                // 若總分被試算表誤判為日期（變成 0 或異常值），自動用 4 關得分重新加總
+                if (total === 0 && (s[0] + s[1] + s[2] + s[3]) > 0) {
+                    total = s[0] + s[1] + s[2] + s[3];
+                }
+                // 格式化時間，避免顯示長串 T05:36:41.000Z
+                let timeStr = r.createdAt || '';
+                try {
+                    const d = new Date(timeStr);
+                    if (!isNaN(d.getTime())) {
+                        timeStr = d.toLocaleString('zh-Hant', { hour12: false });
+                    }
+                } catch (e) {}
+                return { ...r, createdAt: timeStr, stageScores: s, totalScore: total };
+            };
+
+            const cleanList = list.map(normalizeRecord);
+            countEl.textContent = cleanList.length;
+            const sum = cleanList.reduce((acc, r) => acc + r.totalScore, 0);
+            avgEl.textContent = Math.round(sum / cleanList.length);
+
+            tbody.innerHTML = cleanList.slice().reverse().map(r => {
+                const s = r.stageScores;
+                return `<tr class="hover:bg-indigo-50/40">
+                    <td class="p-2.5 text-xs text-stone-500">${r.createdAt}</td>
+                    <td class="p-2.5 font-bold text-stone-800">${r.studentName || ''}</td>
+                    <td class="p-2.5 text-center font-black text-amber-600">${r.totalScore}</td>
+                    <td class="p-2.5 text-center">${s[0]}</td>
+                    <td class="p-2.5 text-center">${s[1]}</td>
+                    <td class="p-2.5 text-center">${s[2]}</td>
+                    <td class="p-2.5 text-center">${s[3]}</td>
+                    <td class="p-2.5 text-xs text-rose-600 font-bold">${r.wrongSummary || '全對！'}</td>
+                </tr>`;
+            }).join('');
+        }
+        function copyCSV() {
+            const list = window.latestCloudRecords || [];
+            if (list.length === 0) {
+                showToast('目前沒有資料可以複製喔！', 'ℹ️');
+                return;
+            }
+            const header = ['完成時間', '學號', '總分', '①數軸', '②揭密', '③密碼', '④畫軸', '錯題摘要'].join(',');
+            const rows = list.map(r => {
+                const s = r.stageScores || [0, 0, 0, 0];
+                return [r.createdAt, r.studentName, r.totalScore, s[0], s[1], s[2], s[3], r.wrongSummary || '全對！'].join(',');
+            });
+            const csv = [header, ...rows].join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = csv;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('已複製 CSV 報表！可直接貼入 Excel 或試算表！', '📋');
+        }
+    </script>
+
+    <!-- 即時成績同步模組 (Google Sheets Apps Script) -->
+    <script>
+        const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwA6B0UHBLv2wPKwVL6fpXJwAo3fL9vx9PA94Ot41TynNqeT3MRcf7q4DcdJNIUo1DoJA/exec";
+        const statusEl = document.getElementById('cloud-status');
+
+        function getLocalRecords() {
+            try {
+                return JSON.parse(localStorage.getItem('symmetry_scores_local') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalRecord(payload) {
+            try {
+                const list = getLocalRecords();
+                list.push({
+                    ...payload,
+                    createdAt: new Date().toLocaleString('zh-Hant')
+                });
+                localStorage.setItem('symmetry_scores_local', JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        async function loadScoresFromSheet() {
+            try {
+                if (statusEl) statusEl.textContent = '同步中...';
+                const res = await fetch(GOOGLE_SHEET_URL, { method: 'GET', redirect: 'follow' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const list = await res.json();
+                if (Array.isArray(list)) {
+                    window.latestCloudRecords = list;
+                    renderTeacherTable(list);
+                    if (statusEl) statusEl.textContent = '● Google 試算表已連線';
+                }
+            } catch (err) {
+                const localList = getLocalRecords();
+                window.latestCloudRecords = localList;
+                renderTeacherTable(localList);
+                if (statusEl) statusEl.textContent = '● 本機暫存模式（請於正式網頁或 Google 試算表查看即時雲端資料）';
+            }
+        }
+
+        window.uploadScoreToCloud = async function(payload) {
+            saveLocalRecord(payload);
+            try {
+                await fetch(GOOGLE_SHEET_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                showToast('成績已傳送到老師的 Google 試算表！', '☁️');
+                setTimeout(loadScoresFromSheet, 1500);
+            } catch (err) {
+                showToast('成績已暫存於本機！', '💾');
+                loadScoresFromSheet();
+            }
+        };
+
+        window.clearAllCloudRecords = function() {
+            try { localStorage.removeItem('symmetry_scores_local'); } catch (e) {}
+            showClearConfirm(false);
+            loadScoresFromSheet();
+            showToast('已清空本機暫存紀錄；雲端資料請直接於 Google 試算表刪除！', '📋');
+        };
+
+        const origOpenTeacherModal = window.openTeacherModal;
+        window.openTeacherModal = function() {
+            if (typeof origOpenTeacherModal === 'function') origOpenTeacherModal();
+            loadScoresFromSheet();
+        };
+
+        loadScoresFromSheet();
+    </script>
+</body>
+</html>
